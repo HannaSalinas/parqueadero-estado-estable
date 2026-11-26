@@ -1,0 +1,270 @@
+Problema del parqueadero (Supercentro): estado estable de los cajeros de pago
+Actividad didáctica 2-M4, Simulación PREICA2602B020045
+Autora: Hanna Jineth Contreras Salinas. Docente: Julián Andrés Loaiza López
+Semilla 2026, 20.000 usuarios por corrida, 87 réplicas finales, tiempo de cómputo 14,9 min
+Versiones: python 3.12.3, numpy 2.5.5, pandas 3.1.1, scipy 1.18.1, matplotlib 3.11.2, openpyxl 3.1.5, pytest 9.2.0, pylint 4.1.4
+
+==============================================================================
+1. PARÁMETROS Y CARGAS
+==============================================================================
+E[S] = 3,600 min, E[S²] = 32,700, CV² servicio = 1,523
+D1 demanda normal: E[A] = 4,650 min, λ = 0,2151 usuarios/min, CV² llegadas = 1,257, carga = 0,7742
+D2 hora pico: λ = 1/3 + 1/3 + 1/5 + 1/7 = 1,0095 usuarios/min, carga = 3,6343
+  ρ por cajero en D1: c=1: ρ=0,774, c=2: ρ=0,387, c=3: ρ=0,258, c=4: ρ=0,194
+  ρ por cajero en D2: c=3: ρ=1,211, c=4: ρ=0,909, c=5: ρ=0,727, c=6: ρ=0,606, c=7: ρ=0,519
+Lectura descartada (un proceso de Poisson por tipo): λ = 1,0095, proporciones 33,0 %, 33,0 %, 19,8 %, 14,2 %, carga 2,990, ρ con 3 cajeros = 0,997
+
+==============================================================================
+2. ESTADO ESTABLE Y CORTE DEL TRANSITORIO (P5)
+==============================================================================
+Corte oficial: método del curso con bandas media ± desviación estándar sobre la serie de Wq promediada entre réplicas de D2-4-aleatoria; se aplica a todas las configuraciones estables.
+Corte en la corrida piloto (n0 = 10): 2.929 usuarios
+Corte con las réplicas finales (87): 3.738 usuarios de 20.000 (18,7 %)
+
+Cortes en la corrida piloto (10 réplicas):
+Configuración          Wq      ±var   lit.      ±s ajust. guía med  guía min-max  W 1.ª W sost.
+D1-3-aleatoria      1,655    0,0048  19427   0,069   1083     7425     189-19681     50    1736
+D1-1-aleatoria     15,735    0,4826  13588   0,695   9066    14417     192-19654    562     562
+D2-5-aleatoria     12,186    0,3435  10605   0,586   1918     9790    3624-18806    719    4196
+D2-4-aleatoria     44,698   35,7783     63   5,981   2929    13668      50-18798   1910    3248
+
+Cortes con las réplicas finales (87):
+Configuración          Wq      ±var   lit.      ±s ajust. guía med  guía min-max  W 1.ª W sost.
+D1-3-aleatoria      1,654    0,0006  19905   0,025   1842     9576     189-19681     22     116
+D1-1-aleatoria     15,654    0,3969   2895   0,630    934    10623     180-19912    377     444
+D2-5-aleatoria     12,101    0,4737   4855   0,688   1573     9795     181-19763    584     584
+D2-4-aleatoria     44,787   36,8111     59   6,067   3738     9673      50-19812   2618    2618
+
+Compatibilidad de las medias de Wq después de cada corte (diferencia pareada contra el corte del curso):
+  D2-4-aleatoria
+    Curso (± s)            corte   3738  Wq = 46,181 [44,471; 47,892]  dif = 0,000 [0,000; 0,000]  compatible = sí
+    Welch sostenida        corte   2618  Wq = 46,176 [44,506; 47,846]  dif = -0,005 [-0,254; 0,243]  compatible = sí
+    Welch primera entrada  corte   2618  Wq = 46,176 [44,506; 47,846]  dif = -0,005 [-0,254; 0,243]  compatible = sí
+    Guía (mediana)         corte   9673  Wq = 46,025 [43,832; 48,219]  dif = -0,156 [-1,494; 1,182]  compatible = sí
+  D1-3-aleatoria
+    Curso (± s)            corte   3738  Wq = 1,655 [1,642; 1,668]  dif = 0,000 [0,000; 0,000]  compatible = sí
+    Welch sostenida        corte   2618  Wq = 1,656 [1,643; 1,669]  dif = 0,001 [-0,003; 0,004]  compatible = sí
+    Welch primera entrada  corte   2618  Wq = 1,656 [1,643; 1,669]  dif = 0,001 [-0,003; 0,004]  compatible = sí
+    Guía (mediana)         corte   9673  Wq = 1,654 [1,638; 1,670]  dif = -0,001 [-0,012; 0,011]  compatible = sí
+
+D2-3-aleatoria: sin estado estable (ρ > 1). Wq promedio por tramos de usuarios:
+    usuarios      1-2000   Wq = 223,6 min
+    usuarios   2001-4000   Wq = 636,7 min
+    usuarios   4001-6000   Wq = 1.056,6 min
+    usuarios   6001-8000   Wq = 1.484,6 min
+    usuarios   8001-10000  Wq = 1.906,5 min
+    usuarios  10001-12000  Wq = 2.331,2 min
+    usuarios  12001-14000  Wq = 2.743,0 min
+    usuarios  14001-16000  Wq = 3.165,4 min
+    usuarios  16001-18000  Wq = 3.597,0 min
+    usuarios  18001-20000  Wq = 4.025,0 min
+
+Antes y después de eliminar el transitorio (media [IC 95 %]):
+  D1-3-aleatoria   sin_corte  Wq = 1,654 [1,642; 1,666]  W = 5,257 [5,240; 5,274]  Lq = 0,356 [0,353; 0,359]  ρ = 0,258 [0,258; 0,259]
+  D1-3-aleatoria   con_corte  Wq = 1,655 [1,642; 1,668]  W = 5,261 [5,243; 5,278]  Lq = 0,356 [0,353; 0,359]  ρ = 0,259 [0,258; 0,259]
+  D2-4-aleatoria   sin_corte  Wq = 44,787 [43,257; 46,317]  W = 48,390 [46,856; 49,923]  Lq = 45,139 [43,580; 46,697]  ρ = 0,907 [0,905; 0,909]
+  D2-4-aleatoria   con_corte  Wq = 46,181 [44,471; 47,892]  W = 49,787 [48,073; 51,501]  Lq = 46,673 [44,916; 48,430]  ρ = 0,910 [0,908; 0,913]
+
+==============================================================================
+3. NÚMERO DE RÉPLICAS (ER < 5 % EN Wq, IC 95 %)
+==============================================================================
+Corrida piloto con n0 = 10 y el corte piloto:
+  D1-1-aleatoria   Wq =   15,7753  S =   0,9442  ER0 =   4,28 %  n fórmula =    8  n t iterativo =    9  n =   10
+  D1-1-corta       Wq =   15,7753  S =   0,9442  ER0 =   4,28 %  n fórmula =    8  n t iterativo =    9  n =   10
+  D1-1-unica       Wq =   15,7753  S =   0,9442  ER0 =   4,28 %  n fórmula =    8  n t iterativo =    9  n =   10
+  D1-2-aleatoria   Wq =    2,9892  S =   0,0635  ER0 =   1,52 %  n fórmula =    1  n t iterativo =    4  n =   10
+  D1-2-corta       Wq =    1,1561  S =   0,0436  ER0 =   2,70 %  n fórmula =    3  n t iterativo =    5  n =   10
+  D1-2-unica       Wq =    0,8099  S =   0,0381  ER0 =   3,36 %  n fórmula =    5  n t iterativo =    6  n =   10
+  D1-3-aleatoria   Wq =    1,6580  S =   0,0315  ER0 =   1,36 %  n fórmula =    1  n t iterativo =    3  n =   10
+  D1-3-corta       Wq =    0,2105  S =   0,0153  ER0 =   5,20 %  n fórmula =   11  n t iterativo =   11  n =   11
+  D1-3-unica       Wq =    0,0945  S =   0,0087  ER0 =   6,59 %  n fórmula =   18  n t iterativo =   16  n =   18
+  D1-4-aleatoria   Wq =    1,1581  S =   0,0305  ER0 =   1,88 %  n fórmula =    2  n t iterativo =    4  n =   10
+  D1-4-corta       Wq =    0,0359  S =   0,0047  ER0 =   9,37 %  n fórmula =   36  n t iterativo =   29  n =   36
+  D1-4-unica       Wq =    0,0104  S =   0,0018  ER0 =  12,20 %  n fórmula =   60  n t iterativo =   48  n =   60
+  D2-4-aleatoria   Wq =   45,7253  S =   7,4101  ER0 =  11,59 %  n fórmula =   54  n t iterativo =   43  n =   54
+  D2-4-corta       Wq =   11,4887  S =   1,6564  ER0 =  10,31 %  n fórmula =   43  n t iterativo =   35  n =   43
+  D2-4-unica       Wq =   10,2843  S =   1,6452  ER0 =  11,44 %  n fórmula =   53  n t iterativo =   42  n =   53
+  D2-5-aleatoria   Wq =   12,2120  S =   0,7501  ER0 =   4,39 %  n fórmula =    8  n t iterativo =    9  n =   10
+  D2-5-corta       Wq =    2,1266  S =   0,0862  ER0 =   2,90 %  n fórmula =    4  n t iterativo =    6  n =   10
+  D2-5-unica       Wq =    1,3908  S =   0,1078  ER0 =   5,55 %  n fórmula =   13  n t iterativo =   12  n =   13
+  D2-6-aleatoria   Wq =    7,1209  S =   0,3004  ER0 =   3,02 %  n fórmula =    4  n t iterativo =    6  n =   10
+  D2-6-corta       Wq =    0,7627  S =   0,0314  ER0 =   2,95 %  n fórmula =    4  n t iterativo =    6  n =   10
+  D2-6-unica       Wq =    0,3810  S =   0,0270  ER0 =   5,07 %  n fórmula =   11  n t iterativo =   11  n =   11
+  D2-7-aleatoria   Wq =    4,9313  S =   0,1052  ER0 =   1,53 %  n fórmula =    1  n t iterativo =    4  n =   10
+  D2-7-corta       Wq =    0,3066  S =   0,0188  ER0 =   4,38 %  n fórmula =    8  n t iterativo =    9  n =   10
+  D2-7-unica       Wq =    0,1158  S =   0,0127  ER0 =   7,82 %  n fórmula =   25  n t iterativo =   21  n =   25
+Réplicas requeridas: 60 (manda D1-4-unica)
+Iteraciones de la corrida final:
+  n = 60, corte = 3566, ER máximo = 6,01 % (D1-4-unica), n requerido con la S final = 87
+  n = 87, corte = 3738, ER máximo = 4,84 % (D1-4-unica), n requerido con la S final = 87
+ER de Wq con 87 réplicas: mínimo 0,77 %, máximo 4,84 %
+
+==============================================================================
+4. P1. TIEMPO PROMEDIO DE ATENCIÓN POR CAJERO (D1-3-aleatoria)
+==============================================================================
+  Cajero 1: usuarios/réplica = 5.415,9; servicio = 3,604 [3,591; 3,616] (de 0,057, mín 3,438, máx 3,790); Wq = 1,633 [1,612; 1,654]; W = 5,236 [5,207; 5,266]; ρ = 0,258 [0,257; 0,259]
+  Cajero 2: usuarios/réplica = 5.418,4; servicio = 3,603 [3,592; 3,613] (de 0,050, mín 3,461, máx 3,736); Wq = 1,660 [1,638; 1,682]; W = 5,263 [5,233; 5,292]; ρ = 0,258 [0,257; 0,259]
+  Cajero 3: usuarios/réplica = 5.427,7; servicio = 3,611 [3,600; 3,622] (de 0,052, mín 3,503, máx 3,726); Wq = 1,671 [1,647; 1,695]; W = 5,282 [5,251; 5,313]; ρ = 0,259 [0,258; 0,260]
+  Menor tiempo de atención: cajero 2; mayor: cajero 3
+  ANOVA servicio: F = 0,585, p = 0,558; ANOVA W: F = 2,318, p = 0,100
+
+==============================================================================
+5. P2. USUARIOS DE CADA TIPO EN LA TOTALIDAD DE CAJEROS
+==============================================================================
+  Rápido     usuarios/réplica = 4.066,7 [4.054,0; 4.079,3]; proporción = 0,2501 [0,2493; 0,2508] (esperada 0,250); L = 0,1568 [0,1555; 0,1580]; Wq = 1,914 [1,895; 1,933]; W = 2,914 [2,894; 2,933]
+  Normal     usuarios/réplica = 3.248,4 [3.237,1; 3.259,6]; proporción = 0,1998 [0,1991; 0,2004] (esperada 0,200); L = 0,2097 [0,2083; 0,2112]; Wq = 1,887 [1,867; 1,906]; W = 4,880 [4,857; 4,903]
+  Lento      usuarios/réplica = 4.468,9 [4.456,1; 4.481,8]; proporción = 0,2748 [0,2740; 0,2756] (esperada 0,275); L = 0,3290 [0,3274; 0,3307]; Wq = 1,565 [1,546; 1,583]; W = 5,566 [5,543; 5,589]
+  Muy lento  usuarios/réplica = 4.478,1 [4.467,6; 4.488,5]; proporción = 0,2754 [0,2747; 0,2760] (esperada 0,275); L = 0,4362 [0,4340; 0,4383]; Wq = 1,342 [1,325; 1,358]; W = 7,363 [7,336; 7,390]
+  Chi-cuadrado de proporciones: χ² = 1,361, p = 0,715 (1.414.794 usuarios)
+
+==============================================================================
+6. P3. CRITERIOS DE DECISIÓN Y CONFIGURACIONES
+==============================================================================
+Regla: menos cajeros que cumplan Wq, W, Lq por fila y P(espera > 5) en nivel aceptable, sin ningún crítico.
+  D1-1-aleatoria   Wq=15,669 [crítico] W=19,275 [crítico] Lq fila=3,371 [intermedio] Lq total=3,371 P5=61,17 % [crítico] ρ=77,6 % [aceptable] cumple 1/5, servicio 0/4, regla no
+  D1-1-corta       Wq=15,669 [crítico] W=19,275 [crítico] Lq fila=3,371 [intermedio] Lq total=3,371 P5=61,17 % [crítico] ρ=77,6 % [aceptable] cumple 1/5, servicio 0/4, regla no
+  D1-1-unica       Wq=15,669 [crítico] W=19,275 [crítico] Lq fila=3,371 [intermedio] Lq total=3,371 P5=61,17 % [crítico] ρ=77,6 % [aceptable] cumple 1/5, servicio 0/4, regla no
+  D1-2-aleatoria   Wq=2,983 [aceptable] W=6,589 [intermedio] Lq fila=0,321 [aceptable] Lq total=0,642 P5=19,98 % [intermedio] ρ=38,8 % [subutilizado] cumple 2/5, servicio 2/4, regla no
+  D1-2-corta       Wq=1,163 [aceptable] W=4,769 [aceptable] Lq fila=0,125 [aceptable] Lq total=0,250 P5=8,17 % [aceptable] ρ=38,8 % [subutilizado] cumple 4/5, servicio 4/4, regla sí
+  D1-2-unica       Wq=0,813 [aceptable] W=4,419 [aceptable] Lq fila=0,175 [aceptable] Lq total=0,175 P5=5,50 % [aceptable] ρ=38,8 % [subutilizado] cumple 4/5, servicio 4/4, regla sí
+  D1-3-aleatoria   Wq=1,655 [aceptable] W=5,261 [intermedio] Lq fila=0,119 [aceptable] Lq total=0,356 P5=11,55 % [intermedio] ρ=25,9 % [subutilizado] cumple 2/5, servicio 2/4, regla no
+  D1-3-corta       Wq=0,214 [aceptable] W=3,820 [aceptable] Lq fila=0,015 [aceptable] Lq total=0,046 P5=1,49 % [aceptable] ρ=25,9 % [subutilizado] cumple 4/5, servicio 4/4, regla sí
+  D1-3-unica       Wq=0,096 [aceptable] W=3,702 [aceptable] Lq fila=0,021 [aceptable] Lq total=0,021 P5=0,37 % [aceptable] ρ=25,9 % [subutilizado] cumple 4/5, servicio 4/4, regla sí
+  D1-4-aleatoria   Wq=1,147 [aceptable] W=4,753 [aceptable] Lq fila=0,062 [aceptable] Lq total=0,247 P5=8,09 % [aceptable] ρ=19,4 % [subutilizado] cumple 4/5, servicio 4/4, regla sí
+  D1-4-corta       Wq=0,037 [aceptable] W=3,643 [aceptable] Lq fila=0,002 [aceptable] Lq total=0,008 P5=0,26 % [aceptable] ρ=19,4 % [subutilizado] cumple 4/5, servicio 4/4, regla sí
+  D1-4-unica       Wq=0,012 [aceptable] W=3,617 [aceptable] Lq fila=0,002 [aceptable] Lq total=0,002 P5=0,02 % [aceptable] ρ=19,4 % [subutilizado] cumple 4/5, servicio 4/4, regla sí
+  D2-3-aleatoria   INESTABLE (ρ > 1): sin estado estable, todos los criterios críticos
+  D2-3-corta       INESTABLE (ρ > 1): sin estado estable, todos los criterios críticos
+  D2-3-unica       INESTABLE (ρ > 1): sin estado estable, todos los criterios críticos
+  D2-4-aleatoria   Wq=46,181 [crítico] W=49,787 [crítico] Lq fila=11,668 [crítico] Lq total=46,673 P5=81,85 % [crítico] ρ=91,0 % [crítico] cumple 0/5, servicio 0/4, regla no
+  D2-4-corta       Wq=11,548 [crítico] W=15,153 [crítico] Lq fila=2,917 [aceptable] Lq total=11,668 P5=54,41 % [crítico] ρ=91,0 % [crítico] cumple 1/5, servicio 1/4, regla no
+  D2-4-unica       Wq=10,264 [crítico] W=13,870 [crítico] Lq fila=10,371 [crítico] Lq total=10,371 P5=53,71 % [crítico] ρ=91,0 % [crítico] cumple 0/5, servicio 0/4, regla no
+  D2-5-aleatoria   Wq=12,231 [crítico] W=15,837 [crítico] Lq fila=2,471 [aceptable] Lq total=12,355 P5=52,83 % [crítico] ρ=72,8 % [aceptable] cumple 2/5, servicio 1/4, regla no
+  D2-5-corta       Wq=2,115 [aceptable] W=5,721 [intermedio] Lq fila=0,427 [aceptable] Lq total=2,137 P5=14,72 % [intermedio] ρ=72,8 % [aceptable] cumple 3/5, servicio 2/4, regla no
+  D2-5-unica       Wq=1,377 [aceptable] W=4,983 [aceptable] Lq fila=1,391 [aceptable] Lq total=1,391 P5=9,16 % [aceptable] ρ=72,8 % [aceptable] cumple 5/5, servicio 4/4, regla sí
+  D2-6-aleatoria   Wq=7,031 [crítico] W=10,637 [crítico] Lq fila=1,184 [aceptable] Lq total=7,102 P5=38,21 % [crítico] ρ=60,7 % [aceptable] cumple 2/5, servicio 1/4, regla no
+  D2-6-corta       Wq=0,765 [aceptable] W=4,371 [aceptable] Lq fila=0,129 [aceptable] Lq total=0,773 P5=5,37 % [aceptable] ρ=60,7 % [aceptable] cumple 5/5, servicio 4/4, regla sí
+  D2-6-unica       Wq=0,373 [aceptable] W=3,979 [aceptable] Lq fila=0,377 [aceptable] Lq total=0,377 P5=1,43 % [aceptable] ρ=60,7 % [aceptable] cumple 5/5, servicio 4/4, regla sí
+  D2-7-aleatoria   Wq=4,947 [intermedio] W=8,553 [crítico] Lq fila=0,714 [aceptable] Lq total=4,997 P5=29,69 % [crítico] ρ=52,0 % [subutilizado] cumple 1/5, servicio 1/4, regla no
+  D2-7-corta       Wq=0,304 [aceptable] W=3,910 [aceptable] Lq fila=0,044 [aceptable] Lq total=0,307 P5=2,13 % [aceptable] ρ=52,0 % [subutilizado] cumple 4/5, servicio 4/4, regla sí
+  D2-7-unica       Wq=0,113 [aceptable] W=3,719 [aceptable] Lq fila=0,114 [aceptable] Lq total=0,114 P5=0,19 % [aceptable] ρ=52,0 % [subutilizado] cumple 4/5, servicio 4/4, regla sí
+Recomendada Demanda normal: D1-2-unica
+Recomendada Hora pico: D2-5-unica
+
+Espera por tipo de usuario (con corte):
+  D1-3-aleatoria   Rápido 1,914 [1,895; 1,933]; Normal 1,887 [1,867; 1,906]; Lento 1,565 [1,546; 1,583]; Muy lento 1,342 [1,325; 1,358]
+  D1-3-corta       Rápido 0,270 [0,264; 0,276]; Normal 0,274 [0,268; 0,281]; Lento 0,188 [0,183; 0,193]; Muy lento 0,146 [0,143; 0,150]
+  D1-3-unica       Rápido 0,120 [0,117; 0,123]; Normal 0,122 [0,118; 0,125]; Lento 0,085 [0,083; 0,088]; Muy lento 0,067 [0,065; 0,069]
+  D1-2-unica       Rápido 0,973 [0,961; 0,985]; Normal 0,980 [0,966; 0,994]; Lento 0,749 [0,737; 0,761]; Muy lento 0,612 [0,602; 0,622]
+  D2-5-unica       Rápido 1,376 [1,348; 1,404]; Normal 1,380 [1,348; 1,411]; Lento 1,374 [1,344; 1,405]; Muy lento 1,379 [1,348; 1,409]
+  D2-5-aleatoria   Rápido 12,209 [12,022; 12,396]; Normal 12,285 [12,092; 12,477]; Lento 12,211 [12,029; 12,394]; Muy lento 12,232 [12,032; 12,432]
+
+==============================================================================
+7. P4. VERIFICACIÓN, CALIBRACIÓN Y VALIDACIÓN
+==============================================================================
+Verificación: eventos discretos contra Lindley vectorizado
+  D1-1-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 1.35e-10 min, eventos 1,86 s, Lindley 0,029 s (x65)
+  D1-2-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 6.55e-11 min, eventos 1,81 s, Lindley 0,037 s (x49)
+  D1-3-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 4.37e-11 min, eventos 1,99 s, Lindley 0,040 s (x50)
+  D1-4-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 3.64e-11 min, eventos 1,80 s, Lindley 0,037 s (x48)
+  D2-4-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 7.07e-11 min, eventos 2,04 s, Lindley 0,044 s (x47)
+  D2-5-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 2.82e-11 min, eventos 2,03 s, Lindley 0,044 s (x47)
+  D2-6-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 2.18e-11 min, eventos 2,01 s, Lindley 0,049 s (x41)
+  D2-7-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 1.82e-11 min, eventos 2,15 s, Lindley 0,041 s (x53)
+  D2-3-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 1.91e-10 min, eventos 2,26 s, Lindley 0,041 s (x55)
+Calibración (entradas contra la tabla del enunciado):
+  servicio_rapido      esperado   1,0000 simulado   0,9995 ER  -0,050 % p t = 0,742 p KS = 0,938
+  llegada_rapido       esperado   3,0000 simulado   3,0023 ER   0,076 % p t = 0,618 p KS = 0,953
+  servicio_normal      esperado   3,0000 simulado   2,9944 ER  -0,187 % p t = 0,270 p KS = 0,189
+  llegada_normal       esperado   3,0000 simulado   3,0013 ER   0,042 % p t = 0,806 p KS = 0,316
+  servicio_lento       esperado   4,0000 simulado   4,0012 ER   0,031 % p t = 0,832 p KS = 0,898
+  llegada_lento        esperado   5,0000 simulado   4,9996 ER  -0,008 % p t = 0,956 p KS = 0,928
+  servicio_muy_lento   esperado   6,0000 simulado   6,0159 ER   0,265 % p t = 0,068 p KS = 0,200
+  llegada_muy_lento    esperado   7,0000 simulado   6,9889 ER  -0,158 % p t = 0,273 p KS = 0,438
+  servicio_mezcla      esperado   3,6000 simulado   3,6029 ER   0,081 % p t = 0,386 
+  llegada_D1_mezcla    esperado   4,6500 simulado   4,6476 ER  -0,052 % p t = 0,538 
+  llegada_D2           esperado   0,9906 simulado   0,9904 ER  -0,018 % p t = 0,808 p KS = 0,920
+  proporcion_rapido    esperado   0,2500 simulado   0,2502 ER   0,097 %  p χ² = 0,859
+  proporcion_normal    esperado   0,2000 simulado   0,1998 ER  -0,099 %  p χ² = 0,859
+  proporcion_lento     esperado   0,2750 simulado   0,2750 ER  -0,015 %  p χ² = 0,859
+  proporcion_muy_lento esperado   0,2750 simulado   0,2750 ER  -0,001 %  p χ² = 0,859
+Validación (Wq y W simulados contra la teoría):
+  D1-1-aleatoria   M/M/1                wq teoría   12,343 sim   15,669 [15,441; 15,897] ER   26,95 % p = 0,000 
+  D1-1-aleatoria   M/M/1                w  teoría   15,943 sim   19,275 [19,043; 19,506] ER   20,90 % p = 0,000 
+  D1-1-aleatoria   M/G/1 (P-K)          wq teoría   15,571 sim   15,669 [15,441; 15,897] ER    0,63 % p = 0,397 dentro del IC
+  D1-1-aleatoria   M/G/1 (P-K)          w  teoría   19,171 sim   19,275 [19,043; 19,506] ER    0,54 % p = 0,378 dentro del IC
+  D1-1-aleatoria   Kingman              wq teoría   17,157 sim   15,669 [15,441; 15,897] ER   -8,67 % p = 0,000 
+  D1-1-aleatoria   Kingman              w  teoría   20,757 sim   19,275 [19,043; 19,506] ER   -7,14 % p = 0,000 
+  D1-1-unica       M/G/c (Lee-Longton)  wq teoría   15,571 sim   15,669 [15,441; 15,897] ER    0,63 % p = 0,397 dentro del IC
+  D1-1-unica       M/G/c (Lee-Longton)  w  teoría   19,171 sim   19,275 [19,043; 19,506] ER    0,54 % p = 0,378 dentro del IC
+  D1-2-aleatoria   M/M/1                wq teoría    2,274 sim    2,983 [2,960; 3,006] ER   31,21 % p = 0,000 
+  D1-2-aleatoria   M/M/1                w  teoría    5,874 sim    6,589 [6,562; 6,616] ER   12,18 % p = 0,000 
+  D1-2-aleatoria   M/G/1 (P-K)          wq teoría    2,868 sim    2,983 [2,960; 3,006] ER    4,00 % p = 0,000 
+  D1-2-aleatoria   M/G/1 (P-K)          w  teoría    6,468 sim    6,589 [6,562; 6,616] ER    1,86 % p = 0,000 
+  D1-2-aleatoria   Kingman              wq teoría    3,014 sim    2,983 [2,960; 3,006] ER   -1,04 % p = 0,008 
+  D1-2-aleatoria   Kingman              w  teoría    6,614 sim    6,589 [6,562; 6,616] ER   -0,39 % p = 0,064 dentro del IC
+  D1-2-unica       M/G/c (Lee-Longton)  wq teoría    0,800 sim    0,813 [0,804; 0,823] ER    1,62 % p = 0,009 
+  D1-2-unica       M/G/c (Lee-Longton)  w  teoría    4,400 sim    4,419 [4,405; 4,434] ER    0,42 % p = 0,012 
+  D1-3-aleatoria   M/M/1                wq teoría    1,252 sim    1,655 [1,642; 1,668] ER   32,17 % p = 0,000 
+  D1-3-aleatoria   M/M/1                w  teoría    4,852 sim    5,261 [5,243; 5,278] ER    8,42 % p = 0,000 
+  D1-3-aleatoria   M/G/1 (P-K)          wq teoría    1,580 sim    1,655 [1,642; 1,668] ER    4,76 % p = 0,000 
+  D1-3-aleatoria   M/G/1 (P-K)          w  teoría    5,180 sim    5,261 [5,243; 5,278] ER    1,56 % p = 0,000 
+  D1-3-aleatoria   Kingman              wq teoría    1,633 sim    1,655 [1,642; 1,668] ER    1,32 % p = 0,001 
+  D1-3-aleatoria   Kingman              w  teoría    5,233 sim    5,261 [5,243; 5,278] ER    0,52 % p = 0,003 
+  D1-3-unica       M/G/c (Lee-Longton)  wq teoría    0,098 sim    0,096 [0,094; 0,098] ER   -1,53 % p = 0,128 dentro del IC
+  D1-3-unica       M/G/c (Lee-Longton)  w  teoría    3,698 sim    3,702 [3,694; 3,710] ER    0,11 % p = 0,302 dentro del IC
+  D1-4-aleatoria   M/M/1                wq teoría    0,864 sim    1,147 [1,139; 1,156] ER   32,80 % p = 0,000 
+  D1-4-aleatoria   M/M/1                w  teoría    4,464 sim    4,753 [4,739; 4,767] ER    6,47 % p = 0,000 
+  D1-4-aleatoria   M/G/1 (P-K)          wq teoría    1,090 sim    1,147 [1,139; 1,156] ER    5,26 % p = 0,000 
+  D1-4-aleatoria   M/G/1 (P-K)          w  teoría    4,690 sim    4,753 [4,739; 4,767] ER    1,34 % p = 0,000 
+  D1-4-aleatoria   Kingman              wq teoría    1,118 sim    1,147 [1,139; 1,156] ER    2,65 % p = 0,000 
+  D1-4-aleatoria   Kingman              w  teoría    4,718 sim    4,753 [4,739; 4,767] ER    0,75 % p = 0,000 
+  D1-4-unica       M/G/c (Lee-Longton)  wq teoría    0,012 sim    0,012 [0,011; 0,012] ER   -4,31 % p = 0,068 dentro del IC
+  D1-4-unica       M/G/c (Lee-Longton)  w  teoría    3,612 sim    3,617 [3,610; 3,624] ER    0,14 % p = 0,162 dentro del IC
+  D2-4-aleatoria   M/M/1                wq teoría   35,775 sim   46,181 [44,471; 47,892] ER   29,09 % p = 0,000 
+  D2-4-aleatoria   M/M/1                w  teoría   39,375 sim   49,787 [48,073; 51,501] ER   26,44 % p = 0,000 
+  D2-4-aleatoria   M/G/1 (P-K)          wq teoría   45,133 sim   46,181 [44,471; 47,892] ER    2,32 % p = 0,226 dentro del IC
+  D2-4-aleatoria   M/G/1 (P-K)          w  teoría   48,733 sim   49,787 [48,073; 51,501] ER    2,16 % p = 0,225 dentro del IC
+  D2-4-aleatoria   Kingman              wq teoría   45,133 sim   46,181 [44,471; 47,892] ER    2,32 % p = 0,226 dentro del IC
+  D2-4-aleatoria   Kingman              w  teoría   48,733 sim   49,787 [48,073; 51,501] ER    2,16 % p = 0,225 dentro del IC
+  D2-4-unica       M/G/c (Lee-Longton)  wq teoría    9,999 sim   10,264 [9,860; 10,668] ER    2,65 % p = 0,196 dentro del IC
+  D2-4-unica       M/G/c (Lee-Longton)  w  teoría   13,599 sim   13,870 [13,462; 14,277] ER    1,99 % p = 0,190 dentro del IC
+  D2-5-aleatoria   M/M/1                wq teoría    9,580 sim   12,231 [12,047; 12,415] ER   27,68 % p = 0,000 
+  D2-5-aleatoria   M/M/1                w  teoría   13,180 sim   15,837 [15,650; 16,024] ER   20,16 % p = 0,000 
+  D2-5-aleatoria   M/G/1 (P-K)          wq teoría   12,086 sim   12,231 [12,047; 12,415] ER    1,21 % p = 0,119 dentro del IC
+  D2-5-aleatoria   M/G/1 (P-K)          w  teoría   15,686 sim   15,837 [15,650; 16,024] ER    0,96 % p = 0,111 dentro del IC
+  D2-5-aleatoria   Kingman              wq teoría   12,086 sim   12,231 [12,047; 12,415] ER    1,21 % p = 0,119 dentro del IC
+  D2-5-aleatoria   Kingman              w  teoría   15,686 sim   15,837 [15,650; 16,024] ER    0,96 % p = 0,111 dentro del IC
+  D2-5-unica       M/G/c (Lee-Longton)  wq teoría    1,403 sim    1,377 [1,348; 1,406] ER   -1,85 % p = 0,079 dentro del IC
+  D2-5-unica       M/G/c (Lee-Longton)  w  teoría    5,003 sim    4,983 [4,949; 5,016] ER   -0,41 % p = 0,230 dentro del IC
+  D2-6-aleatoria   M/M/1                wq teoría    5,530 sim    7,031 [6,957; 7,106] ER   27,14 % p = 0,000 
+  D2-6-aleatoria   M/M/1                w  teoría    9,130 sim   10,637 [10,559; 10,715] ER   16,50 % p = 0,000 
+  D2-6-aleatoria   M/G/1 (P-K)          wq teoría    6,977 sim    7,031 [6,957; 7,106] ER    0,78 % p = 0,151 dentro del IC
+  D2-6-aleatoria   M/G/1 (P-K)          w  teoría   10,577 sim   10,637 [10,559; 10,715] ER    0,57 % p = 0,132 dentro del IC
+  D2-6-aleatoria   Kingman              wq teoría    6,977 sim    7,031 [6,957; 7,106] ER    0,78 % p = 0,151 dentro del IC
+  D2-6-aleatoria   Kingman              w  teoría   10,577 sim   10,637 [10,559; 10,715] ER    0,57 % p = 0,132 dentro del IC
+  D2-6-unica       M/G/c (Lee-Longton)  wq teoría    0,390 sim    0,373 [0,365; 0,382] ER   -4,42 % p = 0,000 
+  D2-6-unica       M/G/c (Lee-Longton)  w  teoría    3,990 sim    3,979 [3,965; 3,992] ER   -0,29 % p = 0,087 dentro del IC
+  D2-7-aleatoria   M/M/1                wq teoría    3,887 sim    4,947 [4,901; 4,994] ER   27,27 % p = 0,000 
+  D2-7-aleatoria   M/M/1                w  teoría    7,487 sim    8,553 [8,503; 8,603] ER   14,23 % p = 0,000 
+  D2-7-aleatoria   M/G/1 (P-K)          wq teoría    4,904 sim    4,947 [4,901; 4,994] ER    0,88 % p = 0,068 dentro del IC
+  D2-7-aleatoria   M/G/1 (P-K)          w  teoría    8,504 sim    8,553 [8,503; 8,603] ER    0,58 % p = 0,055 dentro del IC
+  D2-7-aleatoria   Kingman              wq teoría    4,904 sim    4,947 [4,901; 4,994] ER    0,88 % p = 0,068 dentro del IC
+  D2-7-aleatoria   Kingman              w  teoría    8,504 sim    8,553 [8,503; 8,603] ER    0,58 % p = 0,055 dentro del IC
+  D2-7-unica       M/G/c (Lee-Longton)  wq teoría    0,121 sim    0,113 [0,110; 0,117] ER   -6,54 % p = 0,000 
+  D2-7-unica       M/G/c (Lee-Longton)  w  teoría    3,721 sim    3,719 [3,710; 3,728] ER   -0,06 % p = 0,603 dentro del IC
+Sensibilidad (Wq con corte, Lindley, n0 réplicas):
+  D1-3 Base                             ρ = 0,258 Wq = 1,659 [1,633; 1,684] P-K = 1,580 cambio 0,0 %
+  D1-3 Servicio −10 %                   ρ = 0,232 Wq = 1,304 [1,284; 1,324] P-K = 1,237 cambio -21,4 %
+  D1-3 Servicio +10 %                   ρ = 0,284 Wq = 2,072 [2,041; 2,103] P-K = 1,980 cambio 24,9 %
+  D1-3 Llegadas −10 % (más demanda)     ρ = 0,287 Wq = 1,910 [1,881; 1,939] P-K = 1,826 cambio 15,1 %
+  D1-3 Llegadas +10 % (menos demanda)   ρ = 0,235 Wq = 1,467 [1,444; 1,490] P-K = 1,392 cambio -11,5 %
+  D1-3 Lentos 20 % / muy lentos 35 %    ρ = 0,260 Wq = 1,768 [1,742; 1,795] P-K = 1,676 cambio 6,6 %
+  D1-3 Lentos 35 % / muy lentos 20 %    ρ = 0,256 Wq = 1,545 [1,523; 1,567] P-K = 1,478 cambio -6,8 %
+  D2-5 Base                             ρ = 0,727 Wq = 12,277 [11,743; 12,810] P-K = 12,086 cambio 0,0 %
+  D2-5 Servicio −10 %                   ρ = 0,654 Wq = 7,871 [7,592; 8,149] P-K = 7,732 cambio -35,9 %
+  D2-5 Servicio +10 %                   ρ = 0,800 Wq = 20,076 [18,889; 21,263] P-K = 19,926 cambio 63,5 %
+  D2-5 Llegadas −10 % (más demanda)     ρ = 0,808 Wq = 19,175 [17,990; 20,361] P-K = 19,066 cambio 56,2 %
+  D2-5 Llegadas +10 % (menos demanda)   ρ = 0,661 Wq = 9,005 [8,681; 9,328] P-K = 8,847 cambio -26,7 %
+  D2-5 Lentos 20 % / muy lentos 35 %    ρ = 0,757 Wq = 14,985 [14,275; 15,695] P-K = 14,840 cambio 22,1 %
+  D2-5 Lentos 35 % / muy lentos 20 %    ρ = 0,697 Wq = 10,048 [9,699; 10,398] P-K = 9,881 cambio -18,1 %
