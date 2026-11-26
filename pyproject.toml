@@ -1,0 +1,12 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.pylint.main]
+py-version = "3.12"
+
+[tool.pylint.design]
+# Los resultados se guardan en dataclasses con varios arreglos.
+max-attributes = 12
+max-args = 7
+max-positional-arguments = 7
+max-locals = 20
