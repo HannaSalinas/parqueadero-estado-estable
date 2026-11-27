@@ -3,7 +3,7 @@
 Actividad didáctica 2-M4 del curso Simulación (PREICA2602B020045), Institución Universitaria Digital de Antioquia.
 Autora: Hanna Jineth Contreras Salinas. Docente: Julián Andrés Loaiza López.
 
-Video de presentación: [PENDIENTE: enlace del video]
+Video de presentación: [ver en Google Drive](https://drive.google.com/file/d/1hY-BwO0EmZB7wY9RXCc4F8YTYjrysW2o/view?usp=sharing)
 
 ## El problema
 
@@ -245,4 +245,4 @@ En la configuración actual casi no cambia (Wq 1,654 con el transitorio frente a
 
 ## Video
 
-[PENDIENTE: enlace del video]
+[Video de presentación en Google Drive](https://drive.google.com/file/d/1hY-BwO0EmZB7wY9RXCc4F8YTYjrysW2o/view?usp=sharing)
