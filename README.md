@@ -1,7 +1,24 @@
 # Parqueadero del Supercentro: estado estable de los cajeros de pago
 
-Actividad didáctica 2-M4 del curso Simulación (PREICA2602B020045), Institución Universitaria Digital de Antioquia.
-Autora: Hanna Jineth Contreras Salinas. Docente: Julián Andrés Loaiza López.
+> **En resumen.** Simulación de eventos discretos de los cajeros de pago del parqueadero de un
+> centro comercial, para responder si 3 cajeros bastan. Elimino el estado transitorio (con un
+> ajuste del método del curso, validado con Welch), calculo cuántas réplicas hacen falta (87
+> después del corte), valido contra la teoría de colas y comparo 27 configuraciones con un
+> criterio de decisión explícito.
+>
+> - **Resultado principal:** el problema no es la cantidad de cajeros sino cómo se reparten los
+>   usuarios. Con los mismos 3 cajeros y una fila única, la espera promedio en fila baja de
+>   1,66 a 0,10 min y todos los criterios de servicio quedan aceptables. En hora pico, 3 cajeros
+>   no alcanzan (la fila crece sin límite) y hacen falta 5 con fila única.
+> - **Validación:** el simulador coincide con la recurrencia de Lindley (diferencia máxima de
+>   1,9e-10 min), y en hora pico con asignación aleatoria la fórmula de Pollaczek-Khinchine cae
+>   dentro del intervalo de confianza en las 4 configuraciones estables.
+> - **Stack:** Python 3.12, NumPy, SciPy, pandas, Matplotlib y openpyxl; 84 pruebas con pytest
+>   y Pylint 10/10.
+
+Proyecto académico individual: actividad didáctica 2-M4 del curso Simulación (PREICA2602B020045),
+Institución Universitaria Digital de Antioquia (IU Digital).
+Autora: Hanna Salinas. Docente: Julián Andrés Loaiza López.
 
 Video de presentación: [ver en Google Drive](https://drive.google.com/file/d/1hY-BwO0EmZB7wY9RXCc4F8YTYjrysW2o/view?usp=sharing)
 
@@ -246,3 +263,7 @@ En la configuración actual casi no cambia (Wq 1,654 con el transitorio frente a
 ## Video
 
 [Video de presentación en Google Drive](https://drive.google.com/file/d/1hY-BwO0EmZB7wY9RXCc4F8YTYjrysW2o/view?usp=sharing)
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Hanna Salinas.
