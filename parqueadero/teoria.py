@@ -132,6 +132,19 @@ def carga_total(demanda, proporcion=par.PROPORCION,
         * float(np.dot(proporcion, media_servicio))
 
 
+def rho_por_tipo(media_servicio=par.MEDIA_SERVICIO,
+                 media_llegada=par.MEDIA_LLEGADA):
+    """ρ de cada tipo si tuviera un cajero propio: E[S] / E[A] del tipo.
+
+    Es el cálculo de la guía. Con un cajero dedicado por tipo, el tipo
+    normal tendría ρ = 3/3 = 1 y su fila crecería sin límite. En este
+    modelo los cuatro tipos comparten los cajeros, así que la condición de
+    estabilidad es sobre la carga total: carga_total(demanda) / c < 1.
+    """
+    return np.asarray(media_servicio, dtype=float) \
+        / np.asarray(media_llegada, dtype=float)
+
+
 def lectura_por_tipo():
     """La lectura descartada: un proceso de Poisson independiente por tipo.
 

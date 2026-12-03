@@ -238,6 +238,8 @@ def guardar(ctx, carpeta):
         "calibracion": ctx["calibracion"],
         "validacion_lindley": ctx["lindley"],
         "sensibilidad": ctx["sensibilidad"],
+        "estabilidad": an.tabla_estabilidad(),
+        "estabilidad_por_tipo": an.tabla_estabilidad_por_tipo(),
         "metricas_por_replica": ctx["datos"]["global"],
         "tipos_por_replica": ctx["datos"]["tipo"],
         "cajeros_por_replica": ctx["datos"]["cajero"],

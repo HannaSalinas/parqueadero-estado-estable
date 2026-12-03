@@ -10,7 +10,7 @@ from parqueadero import criterios, replicas, teoria
 from parqueadero import estado_estable as ee
 from parqueadero import parametros as par
 from parqueadero import usuarios as gen
-from parqueadero.lindley import simular_lindley
+from parqueadero.lindley import esperas_lindley, simular_lindley
 from parqueadero.metricas import intervalo_t
 from parqueadero.simulador import simular
 
@@ -30,6 +30,70 @@ def es_estable(config):
 def configs_estables(configuraciones=par.CONFIGURACIONES):
     """Configuraciones con estado estable."""
     return [c for c in configuraciones if es_estable(c)]
+
+
+def tabla_estabilidad():
+    """Condición de estabilidad ρ = λ·E[S] / c < 1 de cada escenario.
+
+    Se verifica antes de simular: solo las configuraciones con ρ < 1 se
+    analizan en estado estable. La asignación no cambia ρ, así que hay una
+    fila por demanda y número de cajeros.
+    """
+    filas = []
+    for dem, cajeros in par.CAJEROS_POR_DEMANDA.items():
+        demanda = par.DEMANDAS[dem]
+        lam = par.tasa_llegadas(demanda)
+        carga = teoria.carga_total(demanda)
+        for num in cajeros:
+            rho = carga / num
+            filas.append({
+                "demanda": dem, "cajeros": num, "lambda": lam,
+                "media_servicio": float(np.dot(par.PROPORCION,
+                                               par.MEDIA_SERVICIO)),
+                "carga": carga, "rho": rho, "estable": bool(rho < 1),
+            })
+    return pd.DataFrame(filas)
+
+
+def cola_dedicada(indice_tipo, n_usuarios=20_000, n_replicas=30,
+                  tramos=10, semilla=par.SEMILLA):
+    """Wq por tramos si un tipo tuviera su propio cajero (M/M/1).
+
+    Llegadas y servicios exponenciales con las medias del tipo, esperas con
+    la recursión de Lindley y promedio entre réplicas. Sirve para mostrar
+    qué pasa con ρ = 1 (tipo normal): la espera no se estabiliza.
+    """
+    rng = np.random.default_rng(semilla)
+    media_llegada = par.MEDIA_LLEGADA[indice_tipo]
+    media_servicio = par.MEDIA_SERVICIO[indice_tipo]
+    esperas = np.empty((n_replicas, n_usuarios))
+    for i in range(n_replicas):
+        llegadas = np.cumsum(rng.exponential(media_llegada, n_usuarios))
+        servicios = rng.exponential(media_servicio, n_usuarios)
+        esperas[i] = esperas_lindley(llegadas, servicios)
+    return crecimiento_inestable(esperas, tramos)
+
+
+def tabla_estabilidad_por_tipo(**kwargs):
+    """ρ por tipo con cajero dedicado y Wq al inicio y al final de la corrida.
+
+    Compara la Wq simulada en el último tramo con la de M/M/1: si ρ < 1
+    deben coincidir; si ρ ≥ 1 la teoría da infinito y la Wq sigue subiendo.
+    """
+    filas = []
+    for k, tipo in enumerate(par.TIPOS):
+        rho = float(teoria.rho_por_tipo()[k])
+        tramos = cola_dedicada(k, **kwargs)
+        teorica = teoria.mm1(1 / par.MEDIA_LLEGADA[k],
+                             1 / par.MEDIA_SERVICIO[k])["wq"]
+        filas.append({
+            "tipo": tipo, "media_servicio": par.MEDIA_SERVICIO[k],
+            "media_llegada": par.MEDIA_LLEGADA[k], "rho_dedicado": rho,
+            "estable_dedicado": bool(rho < 1), "wq_teorica": teorica,
+            "wq_primer_tramo": float(tramos["wq"].iloc[0]),
+            "wq_ultimo_tramo": float(tramos["wq"].iloc[-1]),
+        })
+    return pd.DataFrame(filas)
 
 
 # ---------------------------------------------------------------------------
