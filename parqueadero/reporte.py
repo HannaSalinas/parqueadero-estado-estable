@@ -42,11 +42,24 @@ def _parametros(lineas):
         f"{num(par.TASA_HORA_PICO, 4)} usuarios/min, carga = "
         f"{num(teoria.carga_total(par.D2), 4)}",
     ]
+    lineas.append("Condición de estabilidad (ρ = λ·E[S] / c < 1), verificada "
+                  "antes de simular:")
     for dem in ("D1", "D2"):
-        carga = teoria.carga_total(par.DEMANDAS[dem])
-        textos = [f"c={c}: ρ={num(carga / c, 3)}"
-                  for c in par.CAJEROS_POR_DEMANDA[dem]]
+        tabla = an.tabla_estabilidad()
+        textos = [f"c={f.cajeros}: ρ={num(f.rho, 3)}"
+                  + ("" if f.estable else " INESTABLE")
+                  for f in tabla[tabla.demanda == dem].itertuples()]
         lineas.append(f"  ρ por cajero en {dem}: " + ", ".join(textos))
+    por_tipo = an.tabla_estabilidad_por_tipo()
+    lineas.append("ρ por tipo con un cajero propio (cálculo de la guía; no es "
+                  "este modelo, los tipos comparten cajeros):")
+    for f in por_tipo.itertuples():
+        estado = (f"Wq teórica {num(f.wq_teorica, 3)}, simulada "
+                  f"{num(f.wq_ultimo_tramo, 3)} min" if f.estable_dedicado
+                  else f"INESTABLE, Wq simulada {num(f.wq_primer_tramo, 1)} "
+                  f"→ {num(f.wq_ultimo_tramo, 1)} min")
+        lineas.append(f"  {par.NOMBRES_TIPO[f.tipo]:9s} ρ = "
+                      f"{num(f.rho_dedicado, 3)}: {estado}")
     descartada = teoria.lectura_por_tipo()
     props = ", ".join(num(100 * p, 1) + " %"
                       for p in descartada["proporciones"])

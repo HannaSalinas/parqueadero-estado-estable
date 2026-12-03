@@ -246,3 +246,42 @@ def test_crecimiento_inestable():
     tabla = an.crecimiento_inestable(matriz, tramos=4)
     assert list(tabla["desde"]) == [1, 26, 51, 76]
     assert tabla["wq"].is_monotonic_increasing
+
+
+# ---------------------------------------------------------------------------
+# Condición de estabilidad
+# ---------------------------------------------------------------------------
+def test_tabla_estabilidad():
+    """ρ = λ·E[S] / c; solo D2 con 3 cajeros tiene ρ ≥ 1."""
+    tabla = an.tabla_estabilidad()
+    assert len(tabla) == sum(len(c) for c in par.CAJEROS_POR_DEMANDA.values())
+    np.testing.assert_allclose(tabla.rho,
+                               tabla["lambda"] * tabla.media_servicio
+                               / tabla.cajeros)
+    inestables = tabla[~tabla.estable]
+    assert list(zip(inestables.demanda, inestables.cajeros)) == [("D2", 3)]
+    base = tabla[(tabla.demanda == "D1") & (tabla.cajeros == 3)]
+    assert base.rho.iloc[0] == pytest.approx(0.2581, abs=1e-4)
+
+
+def test_estabilidad_coincide_con_configuraciones():
+    """Ninguna configuración inestable se analiza en estado estable."""
+    tabla = an.tabla_estabilidad().set_index(["demanda", "cajeros"])
+    for config in par.CONFIGURACIONES:
+        assert an.es_estable(config) == \
+            tabla.loc[(config.demanda, config.cajeros), "estable"]
+    assert an.CONFIG_INESTABLE not in an.configs_estables()
+    assert an.CONFIG_CORTE in an.configs_estables()
+
+
+def test_estabilidad_por_tipo_con_cajero_propio():
+    """Con un cajero por tipo, el normal (ρ = 3/3 = 1) no se estabiliza."""
+    tabla = an.tabla_estabilidad_por_tipo(n_usuarios=8_000, n_replicas=20)
+    np.testing.assert_allclose(tabla.rho_dedicado, [1 / 3, 1, 0.8, 6 / 7])
+    normal = tabla.set_index("tipo").loc["normal"]
+    assert not normal.estable_dedicado
+    assert normal.wq_teorica == np.inf
+    assert normal.wq_ultimo_tramo > 2 * normal.wq_primer_tramo
+    estables = tabla[tabla.estable_dedicado]
+    np.testing.assert_allclose(estables.wq_ultimo_tramo, estables.wq_teorica,
+                               rtol=0.25)

@@ -4,7 +4,9 @@
 > centro comercial, para responder si 3 cajeros bastan. Elimino el estado transitorio (con un
 > ajuste del método del curso, validado con Welch), calculo cuántas réplicas hacen falta (87
 > después del corte), valido contra la teoría de colas y comparo 27 configuraciones con un
-> criterio de decisión explícito.
+> criterio de decisión explícito. Antes de analizar cualquier escenario verifico la condición
+> de estabilidad ρ < 1; el único escenario que no la cumple (hora pico con 3 cajeros) se
+> reporta como inestable y no se le calculan métricas de estado estable.
 >
 > - **Resultado principal:** el problema no es la cantidad de cajeros sino cómo se reparten los
 >   usuarios. Con los mismos 3 cajeros y una fila única, la espera promedio en fila baja de
@@ -13,7 +15,7 @@
 > - **Validación:** el simulador coincide con la recurrencia de Lindley (diferencia máxima de
 >   1,9e-10 min), y en hora pico con asignación aleatoria la fórmula de Pollaczek-Khinchine cae
 >   dentro del intervalo de confianza en las 4 configuraciones estables.
-> - **Stack:** Python 3.12, NumPy, SciPy, pandas, Matplotlib y openpyxl; 84 pruebas con pytest
+> - **Stack:** Python 3.12, NumPy, SciPy, pandas, Matplotlib y openpyxl; 87 pruebas con pytest
 >   y Pylint 10/10.
 
 Proyecto académico individual: actividad didáctica 2-M4 del curso Simulación (PREICA2602B020045),
@@ -32,7 +34,7 @@ El centro comercial Supercentro cobra el parqueadero en cajeros automáticos. Ca
 - **P4.** Verificación, calibración y validación del modelo, con una gráfica del proceso.
 - **P5.** Algoritmo que elimina el estado transitorio y gráfica de los promedios antes y después.
 
-Datos de la guía (minutos, distribución exponencial):
+Datos de la guía (minutos, distribución exponencial). Las columnas son medias de tiempo, no tasas: λ = 1/media de llegada y μ = 1/media de servicio.
 
 | Tipo | Media de servicio | Media de llegada | Proporción |
 |---|---|---|---|
@@ -57,6 +59,32 @@ El enunciado solo dice que el 55 % de los usuarios son lentos o muy lentos; la g
 **M/M/1 es una aproximación.** El servicio de un cajero es una mezcla de exponenciales (CV² = 1,52) y en D1 las llegadas también (CV² = 1,26). Por eso también comparo con Pollaczek-Khinchine (M/G/1), Kingman y M/G/c.
 
 **Otros supuestos.** El usuario elige un cajero al azar (uniforme) y no se cambia de fila ni se va; atención inmediata si el cajero está libre; FIFO y capacidad ilimitada. La simulación es no terminal: cada corrida empieza vacía y dura 20.000 usuarios, más de diez veces el transitorio de la configuración estable más congestionada.
+
+## Condición de estabilidad (ρ < 1)
+
+Un análisis de estado estable solo tiene sentido si la capacidad de atención supera a la demanda: con ρ ≥ 1 la fila crece sin límite y las medias de la simulación no convergen. Por eso la verifico **antes de simular**, para cada escenario (`analisis.tabla_estabilidad`, `resultados/csv/estabilidad.csv`), y solo las configuraciones con ρ < 1 entran al análisis de estado estable.
+
+**Cómo se calcula ρ en este modelo.** Los cuatro tipos de usuario llegan por la misma entrada y comparten los cajeros, así que la condición es sobre la carga total del sistema:
+
+ρ = λ · E[S] / c, con E[S] = Σ pᵢ · E[Sᵢ] = 3,6 min (servicio promedio de la mezcla).
+
+| Demanda | λ (usuarios/min) | Carga λ·E[S] | c = 1 | c = 2 | c = 3 | c = 4 | c = 5 | c = 6 | c = 7 |
+|---|---|---|---|---|---|---|---|---|---|
+| D1 demanda normal | 0,2151 | 0,774 | 0,774 | 0,387 | **0,258** | 0,194 | | | |
+| D2 hora pico | 1,0095 | 3,634 | | | **1,211 inestable** | 0,909 | 0,727 | 0,606 | 0,519 |
+
+**ρ por tipo, calculado como si cada tipo tuviera su propio cajero.** Es el cálculo de la guía: ρᵢ = E[Sᵢ] / E[Aᵢ]. El tipo normal tiene la misma media de servicio y de llegada (3 y 3 min), así que **ρ = 1**: con un cajero propio, su fila sería inestable. Lo comprobé simulando ese caso (`analisis.tabla_estabilidad_por_tipo`, `resultados/csv/estabilidad_por_tipo.csv`):
+
+| Tipo con cajero propio | ρᵢ | Wq M/M/1 (min) | Wq simulada, primer décimo de la corrida | Wq simulada, último décimo |
+|---|---|---|---|---|
+| Rápido | 0,333 | 0,50 | 0,49 | 0,49 |
+| **Normal** | **1,000** | **∞** | **94,9** | **437,1 (sigue creciendo)** |
+| Lento | 0,800 | 16,00 | 16,7 | 14,9 |
+| Muy lento | 0,857 | 36,00 | 36,9 | 34,4 |
+
+Por eso el modelo **no** asigna un cajero por tipo: esa lectura dejaría al tipo normal sin estado estable y no tendría sentido reportar sus métricas. En la operación real los tipos se mezclan en los mismos cajeros: en demanda normal, mientras un usuario normal está en el cajero, el siguiente usuario puede ser de cualquier tipo, y la carga de cada uno de los 3 cajeros queda en ρ = 0,258.
+
+**Comprobación con la simulación.** En las configuraciones con ρ < 1 la media acumulada de Wq entra en las bandas y se mantiene (sección *Estado estable*), y los valores simulados coinciden con Pollaczek-Khinchine, Kingman y M/G/c (P4). En la única con ρ > 1, `D2-3`, Wq pasa de 224 min al inicio a 4.025 min al final de la corrida ([figura 5](resultados/figuras/fig05_D2-3_sin_estado_estable.png)); por eso no se le aplica corte ni se reportan sus medias.
 
 ## Configuraciones
 
@@ -88,7 +116,7 @@ parqueadero/
   excel.py           libro de Excel
   reporte.py         reporte de texto con todas las cifras
   __main__.py        programa principal (completo y rápido)
-tests/               84 pruebas con pytest
+tests/               87 pruebas con pytest
 resultados/          CSV, figuras, reporte.txt y el libro de Excel
 ```
 
@@ -107,7 +135,7 @@ pip install -r requirements.txt
 ```bash
 python -m parqueadero            # estudio completo, unos 15 min con 2 núcleos
 python -m parqueadero --rapido   # prueba de punta a punta en menos de un minuto
-pytest                           # 84 pruebas
+pytest                           # 87 pruebas
 pylint parqueadero tests         # 10/10
 ```
 
@@ -213,7 +241,7 @@ A: aceptable, I: intermedio, C: crítico, S: subutilizado. La tabla completa con
 
 ![Proceso de simulación](resultados/figuras/fig13_proceso_vcv.png)
 
-- **Verificación:** 84 pruebas automáticas (casos a mano para las tres asignaciones, trazas, invariantes, Little, reproducibilidad, modo rápido). El simulador de eventos y Lindley coinciden en las 9 configuraciones aleatorias con una diferencia máxima de 1,9e-10 min; Lindley es de 41 a 65 veces más rápido. En la verificación encontré y corregí el error de las semillas descrito arriba.
+- **Verificación:** 87 pruebas automáticas (casos a mano para las tres asignaciones, trazas, invariantes, Little, reproducibilidad, modo rápido). El simulador de eventos y Lindley coinciden en las 9 configuraciones aleatorias con una diferencia máxima de 1,9e-10 min; Lindley es de 47 a 61 veces más rápido. En la verificación encontré y corregí el error de las semillas descrito arriba.
 - **Calibración:** no hay datos reales. Calibré comprobando que las entradas reproducen la tabla: las 15 medias y proporciones quedan dentro de ±0,27 % y ningún valor p (t, Kolmogorov-Smirnov o χ²) es menor que 0,05, así que no hubo que ajustar nada.
 - **Validación:** M/M/1 subestima Wq en todos los casos (la simulación queda entre 27 % y 33 % por encima). En hora pico cada cajero con asignación aleatoria es exactamente M/G/1 y Pollaczek-Khinchine cae dentro del IC en las cuatro configuraciones estables (diferencias de 0,8 % a 2,3 %). En demanda normal, con 1 cajero acierta Pollaczek-Khinchine (0,6 %) y con 2 a 4 se acerca más Kingman (1 % a 2,7 %). La fila única queda entre −6,5 % y +2,7 % de M/G/c.
 - **Sensibilidad:** con un servicio 10 % más lento, Wq sube 25 % en la configuración actual y 64 % en hora pico con 5 cajeros aleatorios.
@@ -242,7 +270,7 @@ En la configuración actual casi no cambia (Wq 1,654 con el transitorio frente a
 
 - `simular_mm1` está sin implementar; escribí el simulador de eventos completo.
 - La tabla admite varias lecturas; elegí la que respeta las proporciones y descarté con una cuenta la de un proceso por tipo.
-- La guía calcula ρ por tipo como si cada tipo tuviera su propio cajero; calculé la carga del sistema completo.
+- La guía calcula ρ por tipo como si cada tipo tuviera su propio cajero; con ese cálculo el tipo normal tiene ρ = 1 y sería inestable. Como los tipos comparten los cajeros, verifiqué la estabilidad con la carga del sistema completo y además simulé el caso de un cajero por tipo (ver *Condición de estabilidad*).
 - La columna del tiempo entre llegadas está rotulada como λ, que es una tasa; usé λ = 1/media.
 - El corte por argmin de la varianza móvil puede quedar muy tarde; lo comparé con el método del curso y con Welch.
 - El eje de la gráfica de estado estable dice "Tiempo (minutos)" pero es el índice del usuario; lo rotulé así.
@@ -250,13 +278,14 @@ En la configuración actual casi no cambia (Wq 1,654 con el transitorio frente a
 - La calibración pide comparar con "datos reales" que no existen; calibré contra la tabla del enunciado.
 - El archivo de la guía está cortado al final, en la sección de estrategias alternativas; las estrategias que evalué son mías.
 
-**Creé** las dos demandas, las tres formas de asignación, la versión de Lindley, las semillas con números aleatorios comunes, el ajuste del método del curso con un corte común, la comparación de los tres métodos, el cálculo y la verificación de réplicas, la evaluación por niveles con la regla de decisión, la validación con Pollaczek-Khinchine, Kingman y M/G/c, el análisis de sensibilidad, las pruebas, el modo rápido, el reporte y el Excel.
+**Creé** la verificación de estabilidad por escenario y por tipo, las dos demandas, las tres formas de asignación, la versión de Lindley, las semillas con números aleatorios comunes, el ajuste del método del curso con un corte común, la comparación de los tres métodos, el cálculo y la verificación de réplicas, la evaluación por niveles con la regla de decisión, la validación con Pollaczek-Khinchine, Kingman y M/G/c, el análisis de sensibilidad, las pruebas, el modo rápido, el reporte y el Excel.
 
 ## Limitaciones
 
 - En demanda normal los lentos esperan menos que los rápidos por la interpretación de la tabla: cada usuario trae su propio tiempo entre llegadas. Con otra lectura el efecto desaparece.
 - No hay datos reales para calibrar los tiempos ni para definir cuándo ocurre la hora pico y cuánto dura; D2 es un escenario construido con la tabla.
 - El corte del transitorio usa un ajuste del método del curso (desviación estándar en lugar de varianza y un corte común), validado con Welch.
+- La conclusión depende de que los tipos compartan los cajeros. Si cada tipo tuviera un cajero propio, el tipo normal (ρ = 1) no tendría estado estable.
 - La simulación es de estado estable: no modela la apertura, el cierre ni la variación de la demanda durante el día.
 - Se supone que nadie cambia de fila ni se va, como dice el enunciado.
 

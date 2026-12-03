@@ -1,7 +1,7 @@
 Problema del parqueadero (Supercentro): estado estable de los cajeros de pago
 Actividad didáctica 2-M4, Simulación PREICA2602B020045
 Autora: Hanna Jineth Contreras Salinas. Docente: Julián Andrés Loaiza López
-Semilla 2026, 20.000 usuarios por corrida, 87 réplicas finales, tiempo de cómputo 14,9 min
+Semilla 2026, 20.000 usuarios por corrida, 87 réplicas finales, tiempo de cómputo 14,7 min
 Versiones: python 3.12.3, numpy 2.5.5, pandas 3.1.1, scipy 1.18.1, matplotlib 3.11.2, openpyxl 3.1.5, pytest 9.2.0, pylint 4.1.4
 
 ==============================================================================
@@ -10,8 +10,14 @@ Versiones: python 3.12.3, numpy 2.5.5, pandas 3.1.1, scipy 1.18.1, matplotlib 3.
 E[S] = 3,600 min, E[S²] = 32,700, CV² servicio = 1,523
 D1 demanda normal: E[A] = 4,650 min, λ = 0,2151 usuarios/min, CV² llegadas = 1,257, carga = 0,7742
 D2 hora pico: λ = 1/3 + 1/3 + 1/5 + 1/7 = 1,0095 usuarios/min, carga = 3,6343
+Condición de estabilidad (ρ = λ·E[S] / c < 1), verificada antes de simular:
   ρ por cajero en D1: c=1: ρ=0,774, c=2: ρ=0,387, c=3: ρ=0,258, c=4: ρ=0,194
-  ρ por cajero en D2: c=3: ρ=1,211, c=4: ρ=0,909, c=5: ρ=0,727, c=6: ρ=0,606, c=7: ρ=0,519
+  ρ por cajero en D2: c=3: ρ=1,211 INESTABLE, c=4: ρ=0,909, c=5: ρ=0,727, c=6: ρ=0,606, c=7: ρ=0,519
+ρ por tipo con un cajero propio (cálculo de la guía; no es este modelo, los tipos comparten cajeros):
+  Rápido    ρ = 0,333: Wq teórica 0,500, simulada 0,492 min
+  Normal    ρ = 1,000: INESTABLE, Wq simulada 94,9 → 437,1 min
+  Lento     ρ = 0,800: Wq teórica 16,000, simulada 14,948 min
+  Muy lento ρ = 0,857: Wq teórica 36,000, simulada 34,435 min
 Lectura descartada (un proceso de Poisson por tipo): λ = 1,0095, proporciones 33,0 %, 33,0 %, 19,8 %, 14,2 %, carga 2,990, ρ con 3 cajeros = 0,997
 
 ==============================================================================
@@ -163,15 +169,15 @@ Espera por tipo de usuario (con corte):
 7. P4. VERIFICACIÓN, CALIBRACIÓN Y VALIDACIÓN
 ==============================================================================
 Verificación: eventos discretos contra Lindley vectorizado
-  D1-1-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 1.35e-10 min, eventos 1,86 s, Lindley 0,029 s (x65)
-  D1-2-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 6.55e-11 min, eventos 1,81 s, Lindley 0,037 s (x49)
-  D1-3-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 4.37e-11 min, eventos 1,99 s, Lindley 0,040 s (x50)
-  D1-4-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 3.64e-11 min, eventos 1,80 s, Lindley 0,037 s (x48)
-  D2-4-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 7.07e-11 min, eventos 2,04 s, Lindley 0,044 s (x47)
-  D2-5-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 2.82e-11 min, eventos 2,03 s, Lindley 0,044 s (x47)
-  D2-6-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 2.18e-11 min, eventos 2,01 s, Lindley 0,049 s (x41)
-  D2-7-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 1.82e-11 min, eventos 2,15 s, Lindley 0,041 s (x53)
-  D2-3-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 1.91e-10 min, eventos 2,26 s, Lindley 0,041 s (x55)
+  D1-1-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 1.35e-10 min, eventos 2,50 s, Lindley 0,047 s (x53)
+  D1-2-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 6.55e-11 min, eventos 2,19 s, Lindley 0,040 s (x54)
+  D1-3-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 4.37e-11 min, eventos 2,07 s, Lindley 0,042 s (x49)
+  D1-4-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 3.64e-11 min, eventos 1,91 s, Lindley 0,041 s (x47)
+  D2-4-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 7.07e-11 min, eventos 2,24 s, Lindley 0,047 s (x48)
+  D2-5-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 2.82e-11 min, eventos 2,28 s, Lindley 0,046 s (x50)
+  D2-6-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 2.18e-11 min, eventos 2,35 s, Lindley 0,047 s (x50)
+  D2-7-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 1.82e-11 min, eventos 2,24 s, Lindley 0,045 s (x50)
+  D2-3-aleatoria   réplicas 10, mismos cajeros sí, diferencia máxima 1.91e-10 min, eventos 2,37 s, Lindley 0,039 s (x61)
 Calibración (entradas contra la tabla del enunciado):
   servicio_rapido      esperado   1,0000 simulado   0,9995 ER  -0,050 % p t = 0,742 p KS = 0,938
   llegada_rapido       esperado   3,0000 simulado   3,0023 ER   0,076 % p t = 0,618 p KS = 0,953
